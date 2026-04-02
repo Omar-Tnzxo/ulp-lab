@@ -1,0 +1,8 @@
+# Sample web / log style lines — public URLs only (no personal data)
+Referrer: https://www.wikipedia.org/wiki/Open_source
+Repo link: https://github.com/tauri-apps/tauri/releases
+Docs: https://developer.mozilla.org/en-US/docs/Web/CSS
+News: https://www.reuters.com/world/ (line contains reuters.com)
+Mixed: visit wikipedia.org then check github.com later
+CDN: https://cdn.jsdelivr.net/npm/react@18/package.json
+No hit on this line: just some random words without the targets

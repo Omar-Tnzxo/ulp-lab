@@ -1,0 +1,6 @@
+Deep link: https://en.wikipedia.org/wiki/Rust_(programming_language)
+Issue: https://github.com/rust-lang/rust/issues/12345
+Book: https://doc.rust-lang.org/book/
+Package: crates.io points to docs.rs for many crates
+Another: www.wikipedia.org/wiki/Main_Page
+Telemetry blocked: no third-party domains in this line
