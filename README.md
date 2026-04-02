@@ -1,41 +1,98 @@
+<div align="center">
+
 # ULP Lab
 
-**ULP Lab** is a cross-platform desktop application for **recursively scanning folders of plain-text files** (configurable extensions, default `.txt`), **filtering lines** by **domain substrings** or **regex patterns**, and **writing matches** to structured output files under a dedicated `results/` directory. The user interface is implemented with **React 19** and **TypeScript** (bundled by **Vite**). File I/O, matching logic, and long-running work are implemented in **Rust** and exposed to the UI through **Tauri 2** IPC.
+**Scan text corpora locally — match by domain or regex, export hits to `results/`.**
 
-The tool is intended for **local, offline analysis** of text corpora (for example, lab datasets, log exports you own, or synthetic test data). Operational responsibility—including legal compliance and data rights—rests with the operator.
+<img src="public/image.png" alt="ULP Lab — main window with scan form and log panel" width="920" />
 
----
+<p>
+  <a href="https://github.com/Omar-Tnzxo/ulp-lab/actions/workflows/ci.yml"><img src="https://github.com/Omar-Tnzxo/ulp-lab/actions/workflows/ci.yml/badge.svg" alt="CI status" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-3da639.svg?logo=opensourceinitiative&logoColor=white" alt="MIT License" /></a>
+  <img src="https://img.shields.io/badge/Tauri-2-24c8d8?logo=tauri&logoColor=white" alt="Tauri 2" />
+  <img src="https://img.shields.io/badge/React-19-149eca?logo=react&logoColor=white" alt="React 19" />
+  <img src="https://img.shields.io/badge/Rust-stable-dca282?logo=rust&logoColor=white" alt="Rust" />
+  <img src="https://img.shields.io/badge/TypeScript-5-3178c6?logo=typescript&logoColor=white" alt="TypeScript" />
+</p>
 
-## Table of Contents
+[Quick start](#quick-start) · [Features](#capabilities) · [Architecture](#architecture) · [Build](#production-build) · [Docs](#table-of-contents)
 
-1. [Capabilities](#capabilities)
-2. [Architecture](#architecture)
-3. [Technology Stack](#technology-stack)
-4. [Repository Layout](#repository-layout)
-5. [Prerequisites](#prerequisites)
-6. [Installation](#installation)
-7. [Development](#development)
-8. [Production Build](#production-build)
-9. [User Guide](#user-guide)
-10. [Matching Semantics](#matching-semantics)
-11. [IPC Reference](#ipc-reference)
-12. [Persistence](#persistence)
-13. [Performance Characteristics](#performance-characteristics)
-14. [Testing](#testing)
-15. [Continuous integration](#continuous-integration)
-16. [Auto-updates](#auto-updates)
-17. [Content Security Policy](#content-security-policy)
-18. [Application Icons](#application-icons)
-19. [Troubleshooting](#troubleshooting)
-20. [Versioning](#versioning)
-21. [Disclaimer](#disclaimer)
-22. [References](#references)
+<sub>🔒 Offline · 🌐 EN / AR · ⚡ Rust-powered core</sub>
+
+</div>
 
 ---
 
-## Capabilities
+<div align="center">
 
-### Scan workflow
+### ✨ At a glance
+
+| Focus | |
+|:---|:---|
+| 🖥️ **Product** | Native **desktop** app — not a web service |
+| 🔒 **Privacy** | **No cloud upload** — files never leave your machine unless *you* move them |
+| 🎯 **Matching** | **Domains** (comma list) · **Regex** (one pattern per line) · **Extensions** filter |
+| 🌐 **i18n** | **English** & **Arabic** with RTL layout |
+| 📂 **Artifacts** | `results/matches_*.txt` · clipboard / file **JSON** summary |
+
+</div>
+
+---
+
+## 📖 Overview
+
+**ULP Lab** is a cross-platform **desktop** app ([Tauri 2](https://v2.tauri.app/) + [React 19](https://react.dev/) + [Rust](https://www.rust-lang.org/)) for **recursively scanning** folders of plain-text files (configurable extensions, default `.txt`), **filtering lines** by **comma-separated domains** or **per-line regex** patterns, and **writing matches** under `<folder>/results/`.
+
+> **💡 Use case:** local review of text you are allowed to process — lab exports, logs you own, or synthetic fixtures. **You** are responsible for lawful use; see [Disclaimer](#disclaimer).
+
+---
+
+## 🚀 Quick start
+
+```bash
+git clone https://github.com/Omar-Tnzxo/ulp-lab.git
+cd ulp-lab
+npm install
+npm run tauri dev
+```
+
+Release binaries: [`npm run tauri build`](#production-build). Sample files: [`sample-data/`](sample-data/README.md).
+
+---
+
+## 📑 Table of Contents
+
+1. [Overview](#overview)
+2. [Quick start](#quick-start)
+3. [Capabilities](#capabilities)
+4. [Architecture](#architecture)
+5. [Technology Stack](#technology-stack)
+6. [Repository Layout](#repository-layout)
+7. [Prerequisites](#prerequisites)
+8. [Installation](#installation)
+9. [Development](#development)
+10. [Production Build](#production-build)
+11. [User Guide](#user-guide)
+12. [Matching Semantics](#matching-semantics)
+13. [IPC Reference](#ipc-reference)
+14. [Persistence](#persistence)
+15. [Performance Characteristics](#performance-characteristics)
+16. [Testing](#testing)
+17. [Continuous integration](#continuous-integration)
+18. [Auto-updates](#auto-updates)
+19. [Content Security Policy](#content-security-policy)
+20. [Application Icons](#application-icons)
+21. [Troubleshooting](#troubleshooting)
+22. [License](#license)
+23. [Versioning](#versioning)
+24. [Disclaimer](#disclaimer)
+25. [References](#references)
+
+---
+
+## ✨ Capabilities
+
+### 🔎 Scan workflow
 
 - **Recursive discovery** of text files beneath a user-selected root directory using the `walkdir` crate (configurable extensions, default `txt`).
 - **Exclusion of the output tree**: any path under `<root>/results/` is skipped so previously generated outputs are not re-ingested as inputs.
@@ -47,12 +104,12 @@ The tool is intended for **local, offline analysis** of text corpora (for exampl
 - **Progress telemetry**: the backend emits `extract-progress` events; emission is **throttled in Rust** (~90 ms minimum interval) while **completion messages** (`Done…`, `Stopped…`) are always emitted immediately.
 - **Performance summary**: each run reports duration, lines read, bytes read, and approximate lines per second in the JSON summary and log header.
 
-### Duplicate cleaner
+### 🧹 Duplicate cleaner
 
 - Operates on **all `.txt` files** directly under `<root>/results/`.
 - **Order-preserving deduplication**: the first occurrence of a line is retained; subsequent identical lines are dropped. Statistics report files touched and duplicate lines removed.
 
-### Desktop UX
+### 🖥️ Desktop UX
 
 - **Folder selection**: native directory dialog (`@tauri-apps/plugin-dialog`), manual path entry, or **drag-and-drop** of a folder or file (files resolve to their parent directory).
 - **Persistent UI state**: last folder, query text, extensions, match mode, language, and option toggles are saved automatically (debounced) after initial hydration from disk.
@@ -63,7 +120,7 @@ The tool is intended for **local, offline analysis** of text corpora (for exampl
 
 ---
 
-## Architecture
+## 🏗️ Architecture
 
 ```mermaid
 flowchart LR
@@ -93,28 +150,30 @@ flowchart LR
 
 ---
 
-## Technology Stack
+## 🧩 Technology stack
 
 | Layer | Technology | Notes |
-|-------|------------|--------|
-| UI | React 19, TypeScript 5.8 | Functional components, hooks |
-| Bundler | Vite 7 | HMR in development |
-| Desktop shell | Tauri 2 | Webview + Rust |
-| Systems language | Rust 2021 edition | See `rust-toolchain.toml` (stable) |
-| Async runtime | Tokio (`rt-multi-thread`) | Used for `spawn_blocking` |
-| Directory traversal | `walkdir` | Recursive, configurable |
-| Serialization | `serde`, `serde_json` | Settings + IPC payloads |
-| Plugins | `tauri-plugin-dialog`, `tauri-plugin-opener`, `tauri-plugin-updater`, `tauri-plugin-process` | Dialogs, open paths, optional auto-updates, relaunch after install |
-| i18n | `i18next`, `react-i18next` | English and Arabic UI; RTL for Arabic |
-| Regex | `regex` | Optional regex line matching |
+|:------|:-----------|:------|
+| 🎨 **UI** | React 19, TypeScript 5.8 | Functional components, hooks |
+| ⚡ **Bundler** | Vite 7 | HMR in development |
+| 🖼️ **Shell** | Tauri 2 | Webview + Rust |
+| 🦀 **Systems** | Rust 2021 edition | `rust-toolchain.toml` (stable) |
+| ⏱️ **Async** | Tokio (`rt-multi-thread`) | `spawn_blocking` for heavy work |
+| 📁 **Traversal** | `walkdir` | Recursive, configurable |
+| 📦 **Serde** | `serde`, `serde_json` | Settings + IPC payloads |
+| 🔌 **Plugins** | dialog, opener, updater, process | Native dialogs, paths, updates, relaunch |
+| 🌐 **i18n** | `i18next`, `react-i18next` | EN + AR (RTL) |
+| 🔤 **Regex** | `regex` crate | Optional line matching |
 
 ---
 
-## Repository Layout
+## 📂 Repository layout
 
 ```
-ULP-Project/
+ulp-lab/
 ├── package.json              # npm package name: ulp-lab
+├── public/
+│   └── image.png             # README screenshot (repo asset)
 ├── rust-toolchain.toml       # Pins stable toolchain (optional)
 ├── src/
 │   ├── App.tsx               # Main UI, shortcuts, IPC, settings hydration
@@ -147,7 +206,7 @@ ULP-Project/
 
 ---
 
-## Prerequisites
+## ✅ Prerequisites
 
 - **Node.js** (LTS recommended) and **npm**
 - **Rust** via [rustup](https://rustup.rs/)
@@ -155,12 +214,12 @@ ULP-Project/
 
 ---
 
-## Installation
+## 📦 Installation
 
 Clone or navigate to the project root:
 
 ```bash
-cd ULP-Project
+cd ulp-lab
 npm install
 ```
 
@@ -168,7 +227,7 @@ This installs frontend dependencies and the Tauri CLI as a dev dependency.
 
 ---
 
-## Development
+## 🛠️ Development
 
 Start the application in development mode (Vite + Tauri with hot reload for the frontend):
 
@@ -199,7 +258,7 @@ cargo build --manifest-path src-tauri/Cargo.toml
 
 ---
 
-## Production Build
+## 📤 Production build
 
 ```bash
 npm run tauri build
@@ -212,20 +271,22 @@ Typical outputs:
 
 ---
 
-## User Guide
+## 📘 User guide
 
-1. **Choose a root folder** containing text files (Browse, paste a path, or drag-and-drop).
-2. Set **file extensions** (comma-separated, default `txt`).
-3. Choose **Domains** or **Regex** mode. In domain mode, enter comma-separated domains. In regex mode, enter **one pattern per line**.
-4. Adjust **matching options** (see [Matching Semantics](#matching-semantics)); strict boundary and `www.` stripping apply only in domain mode.
-5. Click **Start scan** (or press `Ctrl+Enter` when the form is valid).
-6. Inspect the **Log** panel, performance line, and **Per domain** (or per-pattern) counts.
-7. Open **`results/`** with **Open results folder**, or copy/export the JSON summary.
-8. Optionally run **Duplicate cleaner** to remove duplicate lines inside `results/*.txt`.
+| # | Step | What to do |
+|---|------|------------|
+| 1 | **Folder** | Choose a root folder (Browse, paste path, or drag-and-drop). |
+| 2 | **Extensions** | Set comma-separated extensions (default `txt`). |
+| 3 | **Mode** | **Domains** (comma list) or **Regex** (one pattern per line). |
+| 4 | **Options** | Tweak strict boundary & `www.` (domain mode only) — see [Matching semantics](#matching-semantics). |
+| 5 | **Run** | **Start scan** or `Ctrl+Enter` / `Cmd+Enter`. |
+| 6 | **Review** | Watch **Log**, stats, and **Per domain** / per-pattern counts. |
+| 7 | **Output** | **Open results folder** or copy/export **JSON** summary. |
+| 8 | **Cleanup** | Optional **Duplicate cleaner** on `results/*.txt`. |
 
 ---
 
-## Matching Semantics
+## 🎯 Matching semantics
 
 ### Substring vs strict boundary
 
@@ -247,7 +308,7 @@ Typical outputs:
 
 ---
 
-## IPC Reference
+## 🔌 IPC reference
 
 ### Commands (`invoke`)
 
@@ -296,7 +357,7 @@ Typical outputs:
 
 ---
 
-## Persistence
+## 💾 Persistence
 
 - **Location**: `settings.json` inside the application data directory resolved by Tauri for the bundle identifier **`com.ulplab.app`** (path varies by OS; on Windows typically under `%APPDATA%` in a vendor-specific subfolder).
 - **Format**: JSON with **camelCase** keys (`folder`, `domains`, `strictDomain`, `stripWww`, `dedupeLines`, `fileExtensions`, `matchMode`, `language`).
@@ -304,7 +365,7 @@ Typical outputs:
 
 ---
 
-## Performance Characteristics
+## ⚡ Performance characteristics
 
 - **Memory**: Line-by-line reading keeps resident memory roughly proportional to buffers and deduplication sets (if dedupe is enabled, memory grows with unique lines per domain).
 - **Disk**: Writers are opened lazily per domain; `BufWriter` is flushed at end of scan or on cancellation.
@@ -312,7 +373,7 @@ Typical outputs:
 
 ---
 
-## Testing
+## 🧪 Testing
 
 ```bash
 cd src-tauri
@@ -323,7 +384,7 @@ Unit tests in `extract.rs` cover strict-domain matching, `www.` stripping, exten
 
 ---
 
-## Continuous integration
+## 🔄 Continuous integration
 
 The workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on **every push** and on **every pull request** (all branches):
 
@@ -334,7 +395,7 @@ Full `tauri build` installers are intentionally omitted from the default pipelin
 
 ---
 
-## Auto-updates
+## ⬆️ Auto-updates
 
 The app bundles **`tauri-plugin-updater`** (see [`src-tauri/tauri.conf.json`](src-tauri/tauri.conf.json) → `plugins.updater` and `bundle.createUpdaterArtifacts`). Updates are **signed**; you must replace the placeholder **`pubkey`** and **`endpoints`** with your own values before shipping.
 
@@ -347,7 +408,7 @@ Until endpoints and keys are configured, **Check for updates** in the About dial
 
 ---
 
-## Content Security Policy
+## 🛡️ Content Security Policy
 
 [`src-tauri/tauri.conf.json`](src-tauri/tauri.conf.json) sets a **production** `app.security.csp` with `default-src 'self'`, `connect-src` including `ipc:` / `ipc.localhost`, and `https:` so HTTPS update checks can run. **Development** uses `devCsp`, which additionally allows `http://localhost:1420` and `ws:` for the Vite dev server and HMR.
 
@@ -355,7 +416,7 @@ Google Fonts used by `App.css` are allowed via `style-src` / `font-src`. If you 
 
 ---
 
-## Application Icons
+## 🎨 Application icons
 
 Source vector: `src-tauri/app-icon.svg`
 
@@ -369,7 +430,7 @@ Output defaults to `src-tauri/icons/` (and may generate additional platform asse
 
 ---
 
-## Troubleshooting
+## 🔧 Troubleshooting
 
 | Symptom | Likely cause | Mitigation |
 |---------|--------------|------------|
@@ -381,11 +442,11 @@ Output defaults to `src-tauri/icons/` (and may generate additional platform asse
 
 ---
 
-## License
+## 📜 License
 
 This project is licensed under the **MIT License** — see the [LICENSE](LICENSE) file in the repository root.
 
-## Versioning
+## 🔖 Versioning
 
 - **Rust crate version** is defined in `src-tauri/Cargo.toml` and exposed at runtime via `app_version`.
 - **npm package version** is defined in `package.json`.
@@ -401,15 +462,17 @@ This updates `package.json`, `src-tauri/Cargo.toml`, and `src-tauri/tauri.conf.j
 
 ---
 
-## Disclaimer
+## ⚠️ Disclaimer
 
 This software is provided **as-is**. You are solely responsible for ensuring that your use complies with applicable laws, contracts, and third-party terms of service. **Do not** use this tool to process or exploit data you are not authorized to handle.
 
 ---
 
-## References
+## 📚 References
 
-- [Tauri 2 Documentation](https://v2.tauri.app/)
-- [Rust Book](https://doc.rust-lang.org/book/)
-- [Vite Documentation](https://vite.dev/)
-- [React Documentation](https://react.dev/)
+| Resource | Link |
+|:---------|:-----|
+| Tauri 2 | [v2.tauri.app](https://v2.tauri.app/) |
+| Rust | [doc.rust-lang.org/book](https://doc.rust-lang.org/book/) |
+| Vite | [vite.dev](https://vite.dev/) |
+| React | [react.dev](https://react.dev/) |
